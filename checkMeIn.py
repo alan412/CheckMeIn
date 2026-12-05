@@ -3,6 +3,8 @@ import datetime
 from mako.lookup import TemplateLookup
 import cherrypy
 import cherrypy.process.plugins
+import cherrypy.lib.static
+import os
 
 import engine
 from webBase import WebBase, Cookie
@@ -13,6 +15,8 @@ from webTeams import WebTeams
 from webAdminStation import WebAdminStation
 from webReports import WebReports
 from webProfile import WebProfile
+from webSync import WebSync
+from webApi import WebApi
 from docs import getDocumentation
 from accounts import Role
 from cherrypy_SSE import Portier
@@ -24,8 +28,9 @@ class CheckMeIn(WebBase):
         cherrypy.engine.publish(self.updateChannel, fullMessage)
 
     def __init__(self):
+        templates_dir = os.path.join(os.path.dirname(__file__), 'HTMLTemplates')
         self.lookup = TemplateLookup(
-            directories=['HTMLTemplates'], default_filters=['h'])
+            directories=[templates_dir], default_filters=['h'], filesystem_checks=True)
         self.updateChannel = 'updates'
         self.engine = engine.Engine(
             cherrypy.config["database.path"], cherrypy.config["database.name"], self.update)
@@ -38,10 +43,22 @@ class CheckMeIn(WebBase):
         self.admin = WebAdminStation(self.lookup, self.engine)
         self.reports = WebReports(self.lookup, self.engine)
         self.profile = WebProfile(self.lookup, self.engine)
+        self.sync = WebSync(self.lookup, self.engine)
+        self.api = WebApi(self.lookup, self.engine)
 
     @cherrypy.expose
     def index(self):
         return self.links()
+
+    @cherrypy.expose
+    def sw_js(self):
+        """Serves /sw.js (the dispatcher maps '.' to '_'). A service worker
+        only controls pages under its own path, so it must be served from the
+        root rather than /static to cover /station, /guests, etc."""
+        cherrypy.response.headers['Cache-Control'] = 'no-cache'
+        return cherrypy.lib.static.serve_file(
+            os.path.join(os.path.dirname(os.path.abspath(__file__)), 'static', 'sw.js'),
+            content_type='text/javascript')
 
     @cherrypy.expose
     def test(self, str):
