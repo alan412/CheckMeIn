@@ -34,6 +34,9 @@ Note:
 This gives you a database with a couple of members and an admin user whose name 
 is 'admin' and password is 'password'. 
 
+* To add a demo team roster, some check-ins and a `coach` / `coachpass` login on top of
+that database, run ```python scripts/seed_demo.py``` from the repo root (safe to re-run).
+
 We may want to build a command line tool that takes something like some kind of sqlite "markdown" 
 and populates the database to make playing with capabilities easier. (not hard to do that)
 
